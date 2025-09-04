@@ -1,7 +1,6 @@
 from flask import Flask, request, jsonify
 import psycopg2
 from psycopg2 import errors
-from flask_cors import CORS
 
 app = Flask(__name__)
 
