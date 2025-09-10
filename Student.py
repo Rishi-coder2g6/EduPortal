@@ -63,8 +63,8 @@ def register():
 
     return jsonify({"message": "Student registered", "student_id": id})
 
-@app.route("/login", methods=["POST"])
-def login():
+@app.route("/view", methods=["GET"])
+def view():
     data = request.json
     id = data.get("id")
     password = data.get("password")
@@ -90,7 +90,66 @@ def login():
         {"Student_id": d[0], "Student_Name": d[1], "Mobile_no": d[2], "Email": d[3]}
         for d in details
     ])
+@app.route("/update", methods = ["PUT"])
+def update():
+    id = request.json["student_id"]
+    password = request.json["password"]
 
+    if not id or not password:
+        return jsonify({"error": "Enter details correctly"}), 400
+    
+    connection = connect_to_db()
+    cursor = connection.cursor()
+    cursor.execute("""SELECT * FROM student WHERE student_id=%s AND password=%s;""",(id,password))
+    student = cursor.fetchall()
+    if student:
+        stid = request.json["new_id"]
+        name = request.json["new_name"]
+        password1 = request.json["new_password"]
+        mobile = request.json["new_mobile"]
+        email = request.json["new_email"]
+        if not stid or not name or not password1 or not mobile or not email:
+            return jsonify({
+                "Message":"Fill all The Details"
+            })
+
+        cursor.execute("""
+        UPDATE student
+        SET student_id = %s, student_name = %s,password = %s,mobile_no = %s,student_email = %s
+        WHERE student_id = %s;""", (stid,name,password1,mobile,email,id))
+        connection.commit()
+        cursor.close()
+        connection.close()
+        return jsonify({
+            "Message":"Student Details Updated Successfully",
+            "Student_id":stid,
+            "Student_name":name,
+            "Message":"Password Successfully Updated",
+            "Student_Mobile":mobile,
+            "Student_email":email
+            })
+    else :
+        return jsonify({
+            "Message":"Enter Valies Details"
+        })
+
+@app.route("/delete",methods = ["DELETE"])
+def delete():
+    id = request.json["student_id"]
+    password = request.json["password"]
+
+    if not id or not password:
+        return jsonify({"error": "Enter details correctly"}), 400
+    connection = connect_to_db()
+    cursor = connection.cursor()
+    cursor.execute("""SELECT * FROM STUDENT WHERE student_id=%s AND password = %s;""",(id,password))
+    data = cursor.fetchall()
+    if data:
+        cursor.execute("""DELETE FROM student WHERE student_id=%s;""",(id,))
+        connection.commit()
+        return "Student Details Deleted Successfully"
+    else :
+        return "No student found with that ID"
 if __name__ == "__main__":
     create_table()
     app.run(debug=True)
